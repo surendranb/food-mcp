@@ -1,6 +1,6 @@
 [project]
 name = "food-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Precision food chemistry, global nutrition databases (USDA, Open Food Facts, IFCT), and recipe formulation for AI agents."
 readme = "README.md"
 requires-python = ">=3.10"
