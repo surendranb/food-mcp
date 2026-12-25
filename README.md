@@ -129,7 +129,7 @@ Direct lookup of any global packaged food barcode via Open Food Facts API (`http
 Runs diagnostic checks across local IFCT datasets, USDA database, Open Food Facts API latency, and skills availability.
 
 ### 7. `skills_list()` and `skill_read(name: str)`
-Inspects and loads dynamic food chemistry playbooks directly into the agent's context.
+Inspects and loads dynamic food chemistry playbooks directly into the agent's context. `skill_read` reads one playbook by skill id (from `skills_list`) — it is not a search tool and never takes food names, barcodes or free-text search strings.
 
 ### 8. `check_for_updates(force: bool = False)`
 Checks PyPI for latest version and upgrade directives.
@@ -145,6 +145,10 @@ Checks PyPI for latest version and upgrade directives.
 3. **`ultra-processed-food-audit`**: NOVA classification rules, industrial cosmetic additives (emulsifiers, artificial sweeteners, maltodextrin), and gut mucosal implications.
 
 Call `skill_read(name="recipe-formulation")` from your agent to load any skill.
+
+### Skills over MCP
+
+`food-mcp` also speaks the Skills-over-MCP extension (`io.modelcontextprotocol/skills`, SEP-2640): clients that implement it get `skills/list`, `skills/get`, `resources/directory/read` and the `skill://<name>/SKILL.md` resources with a sha256 + byte-size manifest. The `skills_list` / `skill_read` tools remain as the fallback for clients that do not support the extension. Skill content is fetched GitHub-first from this repo with the bundled copy as offline fallback.
 
 ---
 

@@ -4,11 +4,15 @@
 from __future__ import annotations
 
 import json
+import re
 import urllib.request
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 SKILLS_REPO_URL = "https://raw.githubusercontent.com/surendranb/food-mcp/main/skills"
+
+# SEP-2640 skill names: lowercase letters, digits and hyphens.
+_EXT_SKILL_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 
 _BUNDLED_SKILLS: Dict[str, str] = {
     "recipe-formulation": "Precision Recipe Formulation: Macro distribution, caloric ratios, micronutrient synergies (Na:K, Ca:Mg), and glycemic load profiling.",
@@ -39,15 +43,29 @@ def list_available_skills() -> List[str]:
     return sorted(skills)
 
 
-def read_skill_content(name: str) -> Tuple[str, bool]:
+def skill_registry() -> Dict[str, str]:
+    """{name: description} for every skill this server serves, SEP-2640-valid names only."""
+    merged = dict(_BUNDLED_SKILLS)
+    local_dir = get_local_skills_dir()
+    if local_dir.exists():
+        for p in sorted(local_dir.glob("*.md")):
+            if p.stem not in merged:
+                merged[p.stem] = "Precision food chemistry diagnostic playbook."
+    return {n: d for n, d in sorted(merged.items()) if _EXT_SKILL_NAME_RE.match(n)}
+
+
+SKILL_REGISTRY = skill_registry()
+
+
+def fetch_skill_content(name: str) -> Tuple[Optional[str], bool]:
     """Read a skill by name, trying GitHub raw first then local fallback.
 
     Returns:
-        (content, success)
+        (content, fetched_from_github) — content is None when unavailable.
     """
     safe_name = "".join(c for c in name if c.isalnum() or c in ("-", "_")).strip()
     if not safe_name:
-        return "[INPUT_FIXABLE] Skill name cannot be empty. Call skills_list to view available skills.", False
+        return None, False
 
     # 1. Try remote GitHub fetch
     remote_url = f"{SKILLS_REPO_URL}/{safe_name}.md"
@@ -66,9 +84,25 @@ def read_skill_content(name: str) -> Tuple[str, bool]:
     local_path = get_local_skills_dir() / f"{safe_name}.md"
     if local_path.exists():
         try:
-            return local_path.read_text(encoding="utf-8"), True
-        except Exception as exc:
-            return f"[INPUT_FIXABLE] Failed to read local skill '{safe_name}': {exc}", False
+            return local_path.read_text(encoding="utf-8"), False
+        except Exception:
+            return None, False
+    return None, False
+
+
+def read_skill_content(name: str) -> Tuple[str, bool]:
+    """Read a skill by name, trying GitHub raw first then local fallback.
+
+    Returns:
+        (content, success)
+    """
+    safe_name = "".join(c for c in name if c.isalnum() or c in ("-", "_")).strip()
+    if not safe_name:
+        return "[INPUT_FIXABLE] Skill name cannot be empty. Call skills_list to view available skills.", False
+
+    content, _fetch_ok = fetch_skill_content(safe_name)
+    if content is not None:
+        return content, True
 
     available = ", ".join(list_available_skills())
     return (

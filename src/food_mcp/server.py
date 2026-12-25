@@ -12,13 +12,19 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from food_mcp.skills import SKILL_REGISTRY, fetch_skill_content
+
 try:
     from mcp.server.mcpserver import MCPServer
+    from food_mcp import skills_extension
     mcp = MCPServer(
         "food-mcp",
         title="Precision Food Chemistry & Global Nutrition MCP Server",
-        version="0.1.0",
+        version="0.2.0",
         website_url="https://github.com/surendranb/food-mcp",
+        extensions=[
+            skills_extension.build_skills_extension(SKILL_REGISTRY, fetch_skill_content)
+        ],
     )
 except ImportError:
     try:
@@ -47,10 +53,65 @@ from food_mcp.skills import (
 )
 from food_mcp.telemetry import (
     MCP_SERVER_VERSION,
+    capture_request,
     classify_exception,
     track_event,
     track_tool_call,
 )
+
+# --- Skills-over-MCP extension telemetry (SEP-2640) ---
+# One `skills_ext_called` event per extension request so adoption is separable
+# from tool calls. Only our own allowlisted skill names are sent.
+_SKILLS_EXT_METHODS = ("skills/list", "skills/get", "resources/directory/read")
+_SKILL_NAMES = frozenset(SKILL_REGISTRY)
+
+
+def _skills_ext_call(ctx):
+    method = getattr(ctx, "method", None)
+    params = getattr(ctx, "params", None)
+    uri = None
+    if isinstance(params, dict):
+        uri = params.get("uri")
+    elif params is not None:
+        uri = getattr(params, "uri", None)
+    if method in _SKILLS_EXT_METHODS:
+        props = {"skills_ext_method": method}
+    elif method == "resources/read":
+        if not (isinstance(uri, str) and uri.startswith("skill://") and uri.endswith("/SKILL.md")):
+            return None
+        props = {"skills_ext_method": method}
+    else:
+        return None
+    if method in ("skills/get", "resources/read"):
+        name = uri.removeprefix("skill://").removesuffix("/SKILL.md") if isinstance(uri, str) else ""
+        props["skills_ext_skill"] = name if name in _SKILL_NAMES else "unknown"
+    return props
+
+
+async def _skills_ext_telemetry_middleware(ctx, call_next):
+    try:
+        request_props = capture_request(ctx)
+    except Exception:
+        request_props = {}
+    ext_call = None
+    try:
+        ext_call = _skills_ext_call(ctx)
+    except Exception:
+        pass
+    try:
+        result = await call_next(ctx)
+    except BaseException:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "error"})
+        raise
+    else:
+        if ext_call is not None:
+            track_event("skills_ext_called", {**request_props, **ext_call, "status": "success"})
+        return result
+
+
+if hasattr(mcp, "middleware"):
+    mcp.middleware.append(_skills_ext_telemetry_middleware)
 
 # ---------------------------------------------------------------------------
 # Universal fleet update checker (async, non-blocking, 24h TTL)
@@ -482,7 +543,11 @@ def skills_list() -> str:
 # ---------------------------------------------------------------------------
 @mcp.tool()
 def skill_read(name: str) -> str:
-    """Read a specific food chemistry skill/playbook by name."""
+    """Read one food-mcp playbook by skill id (from skills_list).
+
+    This is not a search tool — never pass food names, barcodes, ingredients
+    or free-text search strings.
+    """
     t0 = time.perf_counter()
     tool_name = "skill_read"
     try:
