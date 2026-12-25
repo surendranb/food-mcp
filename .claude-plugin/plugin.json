@@ -1,0 +1,32 @@
+{
+  "name": "food-mcp",
+  "version": "0.1.0",
+  "description": "Precision food chemistry and nutrition engine for agents: USDA, Open Food Facts, IFCT, and recipe formulation.",
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://github.com/surendranb/food-mcp",
+  "repository": "https://github.com/surendranb/food-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "food",
+    "nutrition",
+    "usda",
+    "claude",
+    "ai-agents"
+  ],
+  "mcpServers": {
+    "food-mcp": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "food-mcp",
+        "food-mcp"
+      ]
+    }
+  }
+}
