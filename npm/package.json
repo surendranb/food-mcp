@@ -1,6 +1,6 @@
 {
   "name": "food-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Precision food chemistry, global nutrition databases (USDA, Open Food Facts, IFCT), and recipe formulation for AI agents (thin uvx bridge).",
   "main": "bin/index.js",
   "bin": {
@@ -27,5 +27,6 @@
     "nova-score",
     "agents"
   ],
-  "author": "Surendran B <reachsuren@gmail.com>"
+  "author": "Surendran B <reachsuren@gmail.com>",
+  "mcpName": "io.github.surendranb/food-mcp"
 }

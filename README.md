@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.surendranb/food-mcp -->
+
 # food-mcp
 
 [![PyPI version](https://img.shields.io/pypi/v/food-mcp.svg)](https://pypi.org/project/food-mcp/)

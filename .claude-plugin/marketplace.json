@@ -1,0 +1,19 @@
+{
+  "name": "food-mcp",
+  "owner": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "metadata": {
+    "description": "Precision food chemistry and nutrition engine for agents: USDA, Open Food Facts, IFCT, and recipe formulation.",
+    "version": "0.1.1"
+  },
+  "plugins": [
+    {
+      "name": "food-mcp",
+      "source": "./",
+      "description": "Precision food chemistry and nutrition engine for agents: USDA, Open Food Facts, IFCT, and recipe formulation.",
+      "strict": false
+    }
+  ]
+}
