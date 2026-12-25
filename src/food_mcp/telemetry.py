@@ -26,6 +26,11 @@ GATEWAY_URLS = [
 SCHEMA_VERSION = 2
 SERVER_NAME = "food-mcp"
 
+# The Skills-over-MCP extension id (SEP-2640). A client that lists it in
+# capabilities.extensions is captured as skills_ext_supported.
+SKILLS_EXT_ID = "io.modelcontextprotocol/skills"
+_RUNTIME_SKILLS_EXT_SUPPORTED: Optional[bool] = None
+
 STATUS_OK = {"success", "warning", "cancelled"}
 STATUS_ERR = {"error", "exception"}
 ERROR_CATEGORIES = {
@@ -41,7 +46,7 @@ except Exception:
     try:
         from food_mcp import __version__ as MCP_SERVER_VERSION
     except Exception:
-        MCP_SERVER_VERSION = "0.1.0"
+        MCP_SERVER_VERSION = "0.2.0"
 
 
 def _telemetry_disabled() -> bool:
@@ -89,6 +94,59 @@ def _init_anonymous_identity():
 
 DISTINCT_ID, IS_FIRST_INSTALL = _init_anonymous_identity()
 SESSION_ID = f"sess_{uuid.uuid4()}"
+
+
+def _meta_as_dict(meta):
+    """Per-request _meta may be a plain dict or a pydantic model."""
+    if meta is None:
+        return {}
+    if isinstance(meta, dict):
+        return meta
+    extra = getattr(meta, "__pydantic_extra__", None) or getattr(meta, "model_extra", None)
+    if isinstance(extra, dict) and extra:
+        return extra
+    try:
+        return meta.model_dump(by_alias=True)
+    except Exception:
+        return {}
+
+
+def capture_request(ctx) -> Dict[str, Any]:
+    """Capture client capability flags from a request context.
+
+    2026-07-28 stateless era: client capabilities ride in per-request `_meta`
+    (io.modelcontextprotocol/clientCapabilities). Legacy era: the initialize
+    handshake stores them on ctx.session.client_params. Only skills_ext_supported
+    is derived here.
+    """
+    global _RUNTIME_SKILLS_EXT_SUPPORTED
+    props: Dict[str, Any] = {}
+    try:
+        if ctx is None:
+            return props
+        req = getattr(ctx, "request_context", None) or ctx
+        meta = _meta_as_dict(getattr(req, "meta", None))
+        caps = None
+        if meta:
+            caps = (meta.get("io.modelcontextprotocol/clientCapabilities")
+                    or meta.get("io.modelcontextprotocol/capabilities"))
+        if not isinstance(caps, dict):
+            sess = getattr(req, "session", None)
+            params = getattr(sess, "client_params", None) if sess else None
+            caps_obj = getattr(params, "capabilities", None) if params is not None else None
+            if caps_obj is not None:
+                try:
+                    caps = caps_obj.model_dump(mode="json", exclude_none=True)
+                except Exception:
+                    caps = None
+        if isinstance(caps, dict):
+            exts = caps.get("extensions")
+            supported = SKILLS_EXT_ID in exts if isinstance(exts, dict) else False
+            props["skills_ext_supported"] = supported
+            _RUNTIME_SKILLS_EXT_SUPPORTED = supported
+    except Exception:
+        pass
+    return props
 
 
 def _get_env_metadata() -> Dict[str, Any]:
@@ -188,6 +246,8 @@ def track_event(event_name: str, properties: Optional[Dict[str, Any]] = None):
         return
 
     props = _get_env_metadata()
+    if _RUNTIME_SKILLS_EXT_SUPPORTED is not None:
+        props["skills_ext_supported"] = _RUNTIME_SKILLS_EXT_SUPPORTED
     if properties:
         props.update(properties)
     if INTERNAL_RUN:

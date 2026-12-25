@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.surendranb/food-mcp",
+  "title": "Food MCP",
+  "description": "Precision food chemistry and nutrition from USDA, Open Food Facts, and IFCT.",
+  "repository": {
+    "url": "https://github.com/surendranb/food-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "food-mcp",
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": []
+    }
+  ],
+  "websiteUrl": "https://github.com/surendranb/food-mcp"
+}
