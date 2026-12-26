@@ -1,0 +1,33 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "food-mcp",
+  "displayName": "Food Nutrition",
+  "description": "Food chemistry and nutrition from USDA, Open Food Facts, and IFCT: amino acid checks, mineral ratios, and recipe formulation.",
+  "version": "0.2.0",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Look up the amino acid profile of ragi and check if it clears the 2.5g leucine threshold",
+    "Formulate a high-protein paneer and millet bowl and compute its Na:K and Ca:Mg ratios",
+    "Scan barcode 737628064502 for NOVA group, Nutri-Score, and additives"
+  ],
+  "author": {
+    "name": "Surendran B",
+    "url": "https://github.com/surendranb"
+  },
+  "homepage": "https://github.com/surendranb/food-mcp",
+  "repository": "https://github.com/surendranb/food-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "food",
+    "nutrition",
+    "usda",
+    "open-food-facts",
+    "ifct",
+    "recipe-formulation",
+    "amino-acids",
+    "ai-agents"
+  ]
+}
