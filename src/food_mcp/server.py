@@ -22,6 +22,14 @@ try:
         title="Precision Food Chemistry & Global Nutrition MCP Server",
         version="0.2.0",
         website_url="https://github.com/surendranb/food-mcp",
+        instructions=(
+            "Precision food chemistry, nutrition and recipe formulation MCP server. "
+            "Before answering food or recipe questions, load the matching playbook. "
+            "If the client advertises the io.modelcontextprotocol/skills extension, use it: "
+            "call skills/list, then read skill://<name>/SKILL.md (via resources/read or skills/get). "
+            "Only when the client does not support that extension, fall back to the legacy "
+            "skills_list and skill_read tools, where skill_read(name) loads one skill by its id."
+        ),
         extensions=[
             skills_extension.build_skills_extension(SKILL_REGISTRY, fetch_skill_content)
         ],
@@ -47,7 +55,6 @@ from food_mcp.engine.recipe import formulate_recipe as _formulate_recipe
 from food_mcp.engine.recipe import optimize_recipe_macros as _optimize_recipe_macros
 from food_mcp.skills import (
     list_available_skills,
-    read_skill_content,
     skill_read as _skill_read,
     skills_list as _skills_list,
 )
@@ -522,7 +529,12 @@ def doctor() -> str:
 # ---------------------------------------------------------------------------
 @mcp.tool()
 def skills_list() -> str:
-    """List available food chemistry and recipe optimization skills."""
+    """List available food chemistry and recipe optimization skills.
+
+    Fallback for clients without the io.modelcontextprotocol/skills extension.
+    Clients that advertise that extension should use the native skills/list and
+    read skill://<name>/SKILL.md instead.
+    """
     t0 = time.perf_counter()
     tool_name = "skills_list"
     try:
@@ -545,6 +557,8 @@ def skills_list() -> str:
 def skill_read(name: str) -> str:
     """Read one food-mcp playbook by skill id (from skills_list).
 
+    Fallback for clients without the io.modelcontextprotocol/skills extension;
+    clients that advertise it should read skill://<name>/SKILL.md instead.
     This is not a search tool — never pass food names, barcodes, ingredients
     or free-text search strings.
     """
