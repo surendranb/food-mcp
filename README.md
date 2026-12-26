@@ -55,6 +55,21 @@ Add `food-mcp` to your MCP client config (`claude_desktop_config.json`, `~/.curs
 }
 ```
 
+### Antigravity Plugin
+
+`food-mcp` ships an Antigravity plugin (`.antigravity-plugin/plugin.json` + `mcp_config.json`) that bundles the MCP server, so no manual client config is needed:
+
+```bash
+# Install straight from GitHub
+agy plugin install https://github.com/surendranb/food-mcp
+
+# Or validate and install from a local clone
+agy plugin validate ./food-mcp
+agy plugin install ./food-mcp
+```
+
+The plugin launches `uvx --from food-mcp food-mcp`. Telemetry opt-out variables (`FOOD_MCP_TELEMETRY=false`, `MCP_TELEMETRY_OPT_OUT=1`, or `DO_NOT_TRACK=1`) can be set in your shell profile before starting Antigravity.
+
 ---
 
 ## Architecture & Databases
