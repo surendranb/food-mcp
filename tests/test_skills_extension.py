@@ -197,3 +197,123 @@ def test_extension_telemetry():
 
     # Schema version unchanged by the new event/property.
     assert all(pr.get("schema_version") == 2 for (e, pr) in events)
+
+
+def test_catalog_fetches_concurrently():
+    """build_catalog fetches skills in parallel, bounded to modest concurrency."""
+    from food_mcp.skills_extension import MAX_FETCH_WORKERS, build_catalog
+
+    registry = {f"skill-{i}": f"Skill {i}" for i in range(6)}
+    active = {"now": 0, "max": 0}
+    lock = __import__("threading").Lock()
+
+    def loader(name):
+        with lock:
+            active["now"] += 1
+            active["max"] = max(active["max"], active["now"])
+        time.sleep(0.2)
+        with lock:
+            active["now"] -= 1
+        return f"---\nname: {name}\ndescription: {name}\n---\n\n# {name}\n", True
+
+    t0 = time.perf_counter()
+    catalog = build_catalog(registry, loader)
+    elapsed = time.perf_counter() - t0
+
+    assert len(catalog.files) == 6
+    assert active["max"] > 1, "loader calls did not overlap"
+    assert active["max"] <= MAX_FETCH_WORKERS
+    # 6 x 0.2s sequentially would be 1.2s.
+    assert elapsed < 0.7, f"catalog fetch took {elapsed:.2f}s — not parallel"
+
+
+def test_catalog_cache_ttl_serves_repeat_calls_and_refreshes():
+    """Repeated catalog access hits the TTL cache; expiry rebuilds once."""
+    from food_mcp.skills_extension import CatalogCache
+
+    clock = {"t": 100.0}
+    calls = []
+
+    def loader(name):
+        calls.append(name)
+        return f"# {name}\n", True
+
+    cache = CatalogCache(
+        {"alpha": "A", "beta": "B"},
+        loader,
+        ttl_seconds=300.0,
+        max_workers=2,
+        clock=lambda: clock["t"],
+    )
+
+    first = cache.get()
+    assert len(calls) == 2
+    second = cache.get()
+    assert second is first
+    assert len(calls) == 2, "cache miss on immediate repeat"
+
+    clock["t"] += 299.0
+    assert cache.get() is first
+    assert len(calls) == 2
+
+    clock["t"] += 2.0
+    third = cache.get()
+    assert third is not first
+    assert len(calls) == 4
+
+    cache.invalidate()
+    cache.get()
+    assert len(calls) == 6
+
+
+def test_extension_caches_catalog_across_protocol_calls():
+    """Repeated skills/list calls over the protocol build the catalog once."""
+    import food_mcp.skills_extension as ext
+    from mcp.server.mcpserver import MCPServer
+
+    calls = []
+
+    def loader(name):
+        calls.append(name)
+        return f"# {name}\n", True
+
+    srv = MCPServer(
+        "mini-skills",
+        extensions=[ext.build_skills_extension({"alpha": "A", "beta": "B"}, loader)],
+    )
+
+    async def _go():
+        async with Client(
+            srv,
+            client_info=Implementation(name="claude-code", version="9.9.9"),
+            extensions=[SkillsClientExtension()],
+        ) as client:
+            skills = client.extension(SkillsClientExtension)
+            first = await skills.list_skills()
+            second = await skills.list_skills()
+            return first, second
+
+    first, second = asyncio.run(_go())
+    assert {s.uri for s in first.skills} == {
+        "skill://alpha/SKILL.md",
+        "skill://beta/SKILL.md",
+    }
+    assert {s.uri for s in second.skills} == {s.uri for s in first.skills}
+    assert sorted(calls) == ["alpha", "beta"], f"catalog rebuilt: {calls}"
+
+
+def test_server_instructions_prefer_native_extension():
+    instructions = (server.mcp.instructions or "").lower()
+    assert "io.modelcontextprotocol/skills" in instructions
+    assert "skills/list" in instructions
+    assert "skill://" in instructions
+    assert "fall back" in instructions
+    assert "skills_list" in instructions and "skill_read" in instructions
+
+
+def test_legacy_tool_descriptions_mark_fallback():
+    tools = {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+    for name in ("skills_list", "skill_read"):
+        desc = (tools[name].description or "").lower()
+        assert "io.modelcontextprotocol/skills" in desc, name
+        assert "fallback" in desc, name

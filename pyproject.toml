@@ -64,7 +64,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-food_mcp = ["skills/*.md", "py.typed"]
+food_mcp = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src", "."]
