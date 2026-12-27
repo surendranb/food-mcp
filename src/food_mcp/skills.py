@@ -131,7 +131,7 @@ def fetch_skill_content(name: str, *, use_cache: bool = True) -> Tuple[Optional[
     try:
         req = urllib.request.Request(
             remote_url,
-            headers={"User-Agent": "food-mcp/0.2.0"},
+            headers={"User-Agent": "food-mcp/0.2.1"},
         )
         with urllib.request.urlopen(req, timeout=3.0) as resp:
             if resp.status == 200:

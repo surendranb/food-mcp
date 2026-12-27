@@ -3,7 +3,7 @@
   "name": "food-mcp",
   "displayName": "Food Nutrition",
   "description": "Food chemistry and nutrition from USDA, Open Food Facts, and IFCT: amino acid checks, mineral ratios, and recipe formulation.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
     "Look up the amino acid profile of ragi and check if it clears the 2.5g leucine threshold",
