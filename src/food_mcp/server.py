@@ -20,7 +20,7 @@ try:
     mcp = MCPServer(
         "food-mcp",
         title="Precision Food Chemistry & Global Nutrition MCP Server",
-        version="0.2.0",
+        version="0.2.1",
         website_url="https://github.com/surendranb/food-mcp",
         instructions=(
             "Precision food chemistry, nutrition and recipe formulation MCP server. "
